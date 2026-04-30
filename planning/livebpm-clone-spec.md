@@ -117,14 +117,39 @@ This is a well-known pipeline; if you're unsure, search for "spectral flux autoc
 
 ## 7. Build order
 
-1. Scaffold Expo app, lock to landscape, add mic permission config and request flow.
-2. Get raw PCM streaming working — log RMS level to confirm audio is flowing. **Do not proceed until this works on a real device** (simulators often have mic quirks).
-3. Build the static UI shell (readout, graph placeholder, controls, slider, zoom buttons) with fake data — a sine wave of BPM values varying 110–130.
-4. Wire the persisted prefs (AsyncStorage).
-5. Implement the FFT + onset detection + autocorrelation pipeline. Test with a known-BPM track (metronome recording, or a commercial track with a confirmed tempo).
-6. Connect detector output to the store → UI. Tune smoothing and update rate until the readout feels responsive but stable.
-7. Implement freeze, clear, zoom, and slider-driven range clamping.
-8. Polish: graph Y-axis auto-scaling, performance pass (ensure the Skia/SVG redraw isn't triggering full React re-renders), battery check.
+Each step has a **Verify** line (what to check before moving on) and a **Test** line (the corresponding automated test, or `manual` if hardware/feel-dependent). Tick the checkbox when both verification has passed and the test (if any) is green. Steps must be done in order — later steps assume earlier ones work.
+
+- [ ] **1. Scaffold + permissions.** Expo app, landscape lock, iOS `NSMicrophoneUsageDescription`, Android `RECORD_AUDIO`, runtime permission request flow.
+  - Verify: app launches in landscape on iOS and Android; permission prompt appears on first run; denial path shows a clear, non-blocking message.
+  - Test: `permissions.test.js` — mock grant/deny, assert UI reflects each state.
+
+- [ ] **2. Raw PCM streaming.** Stream mic samples (44.1/48 kHz mono, 1024–2048 buffer) and log RMS per callback.
+  - Verify: **on a real device** — RMS log responds to claps/voice. Simulators don't count.
+  - Test: `manual` (hardware-dependent). This step is gated on the device check; do not proceed without it.
+
+- [ ] **3. Static UI shell with fake data.** Readout, graph placeholder, controls, slider, zoom buttons. Drive the readout and graph from a synthetic 110–130 BPM sine wave at the target ~4 Hz emit rate.
+  - Verify: graph scrolls smoothly (no visible jank) on the lowest-spec target device; all controls render correctly at the smallest and largest target screen sizes.
+  - Test: `ui-shell.test.js` — snapshot the layout; render with the fake feed and assert the readout updates.
+
+- [ ] **4. Persisted prefs.** Load `PersistedPrefs` on mount, save on change with ~500ms debounce, via AsyncStorage.
+  - Verify: change slider/zoom, force-quit the app, relaunch — values restored.
+  - Test: `persisted-prefs.test.js` — mock AsyncStorage; assert load-on-mount, debounced save, and that rapid changes coalesce into one write.
+
+- [ ] **5. DSP pipeline.** Spectral flux → autocorrelation (4–8 s window) → range clamp via `[minBpm, maxBpm]` → parabolic interpolation → EMA (α≈0.2) → emit `TempoSample` ~4 Hz.
+  - Verify: feed metronome clips at 90, 120, 160 BPM; output should lock within 4 seconds and stay within ±0.5 BPM of truth.
+  - Test: `tempo-pipeline.test.js` — fixture audio at known BPMs in `tests/fixtures/audio/` (metronome at 90/120/160; one commercial track with confirmed tempo). Assert detected BPM matches truth within tolerance, and that the slider range correctly resolves a half-time ambiguity case.
+
+- [ ] **6. Detector → store → UI.** Wire the real detector output into the store and replace the fake feed. Tune smoothing/update rate until the readout feels responsive but stable.
+  - Verify: live mic input produces a steady readout on a real device; switching tempos (e.g., metronome 100 → 130) re-locks within ~4 seconds.
+  - Test: `detector-store.test.js` — feed a synthetic `TempoSample` stream into the store; assert `currentBpm` updates, `samples` buffer trims at the 30-min cap, and UI re-renders only on relevant slices.
+
+- [ ] **7. Controls.** Freeze (pause `isRunning`), clear (reset `samples`), zoom (cycle `zoomWindowMinutes`), slider-driven `[minBpm, maxBpm]` clamping that immediately re-filters the autocorrelation peak selection.
+  - Verify: freeze pauses readout *and* graph scroll; clear empties the curve without restarting detection; changing the slider while running visibly kills a wrong-octave lock.
+  - Test: `controls.test.js` — interaction tests for each control; assert the store mutation and that the detector respects the new range on the next emit.
+
+- [ ] **8. Polish.** Graph Y-axis auto-scaling, performance pass (Skia/SVG redraw must not trigger full React re-renders), battery check during a sustained 30-min run.
+  - Verify: graph Y-range adapts smoothly without visible "snap"; React DevTools shows the graph subtree re-rendering independently; battery drain over 30 min is in line with comparable mic-using apps.
+  - Test: `manual` for battery and feel; `graph-render.test.js` — assert that pushing a new `TempoSample` does not re-render the readout component (use a render-count spy).
 
 ---
 

@@ -2,11 +2,11 @@
 A real-time, hands-free BPM detector for live music: point the device mic at a band and watch the tempo update continuously alongside a scrolling tempo curve.
 
 ## Workspaces
-- `/` — codebase, Expo project
+- `/` — codebase, Expo project. Tests live here too: co-located next to the code they cover (`Component.tsx` ↔ `Component.test.tsx`), with shared fixtures under `tests/fixtures/`. Tests are **not** an `/ops` concern.
 - `/planning` — technical specs (the *how*)
 - `/planning/decisions` — architecture decision records (ADRs)
 - `/docs` — product briefing and other docs (the *what* and *why*)
-- `/ops` — deployment and operations
+- `/ops` — deployment and operations (CI/CD, deploy scripts, runbooks, monitoring) — not tests
 
 ## Routing
 | Task | Go to | Read first |
