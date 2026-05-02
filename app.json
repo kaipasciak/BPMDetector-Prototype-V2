@@ -33,7 +33,19 @@
           "microphonePermission": "TempoLive analyzes live audio from the microphone to detect the tempo of music being played. No audio is recorded or transmitted."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "iosMicrophonePermission": "TempoLive analyzes live audio from the microphone to detect the tempo of music being played. No audio is recorded or transmitted.",
+          "androidPermissions": [
+            "android.permission.RECORD_AUDIO",
+            "android.permission.MODIFY_AUDIO_SETTINGS"
+          ],
+          "androidForegroundService": false
+        }
+      ]
     ]
   }
 }

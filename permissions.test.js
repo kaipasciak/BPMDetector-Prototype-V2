@@ -11,6 +11,15 @@ jest.mock('expo-audio', () => ({
   requestRecordingPermissionsAsync: jest.fn(),
 }));
 
+jest.mock('react-native-audio-api', () => ({
+  AudioManager: { setAudioSessionOptions: jest.fn() },
+  AudioRecorder: jest.fn().mockImplementation(() => ({
+    onAudioReady: jest.fn(),
+    start: jest.fn(),
+    stop: jest.fn(),
+  })),
+}));
+
 const mockGet = getRecordingPermissionsAsync;
 const mockRequest = requestRecordingPermissionsAsync;
 

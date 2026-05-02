@@ -5,6 +5,7 @@ import {
   getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
 } from 'expo-audio';
+import AudioMonitor from './AudioMonitor';
 
 type PermissionGate = 'loading' | 'undetermined' | 'granted' | 'denied';
 
@@ -29,7 +30,7 @@ export default function App() {
       <StatusBar style="light" />
       {gate === 'undetermined' && <Explainer onContinue={onRequest} />}
       {gate === 'denied' && <Denied />}
-      {gate === 'granted' && <MainPlaceholder />}
+      {gate === 'granted' && <AudioMonitor />}
     </View>
   );
 }
@@ -60,15 +61,6 @@ function Denied() {
       <Pressable onPress={() => Linking.openSettings()} style={styles.button}>
         <Text style={styles.buttonText}>Open Settings</Text>
       </Pressable>
-    </View>
-  );
-}
-
-function MainPlaceholder() {
-  return (
-    <View style={styles.center}>
-      <Text style={styles.title}>Monitor</Text>
-      <Text style={styles.body}>UI shell arrives in step 3.</Text>
     </View>
   );
 }

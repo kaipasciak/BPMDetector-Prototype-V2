@@ -59,16 +59,12 @@ The `samples` array is the hot path. Cap it at `30 min × 60 s × sampleRate` wh
 
 ## 2. Audio capture
 
-The critical dependency. You need **raw PCM samples streamed from the mic**, not a file recording. Evaluate libraries in this order:
+The critical dependency. You need **raw PCM samples streamed from the mic**, not a file recording.
 
-1. **`react-native-audio-api`** (software-mansion) — modern Web Audio-style API for RN, supports real-time PCM streams. Preferred if compatible with current Expo SDK.
-2. **`@siteed/expo-audio-studio`** — Expo-compatible, explicitly supports real-time audio streams.
-3. **`react-native-live-audio-stream`** — older, works, requires bare workflow.
+We use **`react-native-audio-api`** (Software Mansion) — modern Web Audio-style API for RN with real-time PCM streams. Consumed via its Expo config plugin in a custom dev client; we stay on the managed workflow. See [ADR-0001](decisions/2026-05-01-audio-capture-library.md). Fallback if device verification fails in step 2: `@siteed/expo-audio-studio` (supersede the ADR).
 
 **Target sample rate:** 44.1 kHz or 48 kHz, mono, 16-bit PCM.
 **Target buffer size:** 1024 or 2048 samples per callback (≈23–46 ms latency at 44.1 kHz).
-
-If the chosen library requires bare React Native (ejecting from Expo managed), do that — audio is non-negotiable here. **Record an ADR** for the chosen library and the eject decision.
 
 ---
 
@@ -119,7 +115,7 @@ This is a well-known pipeline; if you're unsure, search for "spectral flux autoc
 
 Each step has a **Verify** line (what to check before moving on) and a **Test** line (the corresponding automated test, or `manual` if hardware/feel-dependent). Tick the checkbox when both verification has passed and the test (if any) is green. Steps must be done in order — later steps assume earlier ones work.
 
-- [ ] **1. Scaffold + permissions.** Expo app, landscape lock, iOS `NSMicrophoneUsageDescription`, Android `RECORD_AUDIO`, runtime permission request flow.
+- [x] **1. Scaffold + permissions.** Expo app, landscape lock, iOS `NSMicrophoneUsageDescription`, Android `RECORD_AUDIO`, runtime permission request flow.
   - Verify: app launches in landscape on iOS and Android; permission prompt appears on first run; denial path shows a clear, non-blocking message.
   - Test: `permissions.test.js` — mock grant/deny, assert UI reflects each state.
 
